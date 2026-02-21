@@ -1,0 +1,406 @@
+{% extends "base.html" %} {% block title %}Data Kuis - Map Kampus{% endblock %}
+{% block header_title %}Riwayat Nilai Kuis{% endblock %} {% block content %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<div class="mb-4 flex justify-end">
+  <button
+    onclick="openFormModal('add')"
+    class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition-colors flex items-center"
+  >
+    <svg
+      class="w-5 h-5 mr-2"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M12 4v16m8-8H4"
+      ></path>
+    </svg>
+    Tambah Riwayat Kuis
+  </button>
+</div>
+
+<div
+  class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden"
+>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200">
+      <thead class="bg-slate-800">
+        <tr>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            ID Kuis
+          </th>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            User ID
+          </th>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            Skor
+          </th>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            IPK
+          </th>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            Prodi
+          </th>
+          <th
+            class="px-6 py-4 text-left text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            Waktu Bermain
+          </th>
+          <th
+            class="px-6 py-4 text-center text-xs font-semibold text-slate-100 uppercase tracking-wider"
+          >
+            Aksi
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 bg-white">
+        {% for quiz in quizzes %}
+        <tr class="hover:bg-slate-50 transition duration-150 ease-in-out">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+            #{{ quiz.id }}
+          </td>
+          <td
+            class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900"
+          >
+            {{ quiz.user_id }}
+          </td>
+          <td
+            class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600"
+          >
+            {{ quiz.score }}
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm">
+            {% if quiz.ipk >= 3.0 %}
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800"
+              >{{ quiz.ipk }}</span
+            >
+            {% elif quiz.ipk >= 2.0 %}
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"
+              >{{ quiz.ipk }}</span
+            >
+            {% else %}
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800"
+              >{{ quiz.ipk }}</span
+            >
+            {% endif %}
+          </td>
+          <td
+            class="px-6 py-4 whitespace-nowrap text-sm text-slate-700 font-medium"
+          >
+            {{ quiz.prodi if quiz.prodi else '-' }}
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+            {{ quiz.last_played.strftime('%Y-%m-%d %H:%M') }}
+          </td>
+
+          <td
+            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center space-x-2"
+          >
+            <button
+              onclick="openFormModal('edit', {{ quiz.id }}, {{ quiz.user_id }}, {{ quiz.score }}, {{ quiz.ipk }}, '{{ quiz.prodi | default('', true) }}')"
+              class="text-amber-500 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-md transition-colors"
+            >
+              Edit
+            </button>
+            <button
+              onclick="confirmDelete({{ quiz.id }})"
+              class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1 rounded-md transition-colors"
+            >
+              Hapus
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+            Belum ada yang ngerjain kuis nih bray.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div
+  id="formModal"
+  class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4"
+>
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+    <div
+      class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50"
+    >
+      <h3 id="modalTitle" class="text-lg font-bold text-slate-800">
+        Tambah Riwayat Kuis
+      </h3>
+      <button
+        onclick="closeFormModal()"
+        class="text-slate-400 hover:text-slate-600"
+      >
+        &times;
+      </button>
+    </div>
+
+    <form id="quizForm" onsubmit="submitForm(event)" class="p-6 space-y-4">
+      <input type="hidden" id="formMode" value="add" />
+      <input type="hidden" id="quizId" value="" />
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1"
+          >User ID (Player)</label
+        >
+        <input
+          type="number"
+          id="userId"
+          required
+          class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="ID Pemain..."
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1"
+            >Skor Kuis</label
+          >
+          <input
+            type="number"
+            id="score"
+            required
+            value="0"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1"
+            >IPK</label
+          >
+          <input
+            type="number"
+            step="0.01"
+            id="ipk"
+            required
+            value="0.0"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1"
+          >Program Studi (Prodi)</label
+        >
+        <input
+          type="text"
+          id="prodi"
+          class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Misal: RPL, TI, SIKC"
+        />
+      </div>
+
+      <div class="pt-4 flex justify-end space-x-3">
+        <button
+          type="button"
+          onclick="closeFormModal()"
+          class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+        >
+          Simpan Data
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const API_URL = "/api/v1/quiz";
+  const API_TOKEN = "{{ api_token }}";
+
+  // --- MODAL FORM LOGIC ---
+  function openFormModal(
+    mode,
+    quizId = "",
+    userId = "",
+    score = 0,
+    ipk = 0.0,
+    prodi = "",
+  ) {
+    document.getElementById("formModal").classList.remove("hidden");
+    document.getElementById("formMode").value = mode;
+
+    const userIdInput = document.getElementById("userId");
+
+    if (mode === "edit") {
+      document.getElementById("modalTitle").innerText = "Edit Data Kuis";
+      document.getElementById("quizId").value = quizId;
+
+      userIdInput.value = userId;
+      userIdInput.readOnly = true;
+      userIdInput.classList.add("bg-slate-100");
+
+      document.getElementById("score").value = score;
+      document.getElementById("ipk").value = ipk;
+      document.getElementById("prodi").value = prodi;
+    } else {
+      document.getElementById("modalTitle").innerText = "Tambah Riwayat Kuis";
+      document.getElementById("quizForm").reset();
+      userIdInput.readOnly = false;
+      userIdInput.classList.remove("bg-slate-100");
+    }
+  }
+
+  function closeFormModal() {
+    document.getElementById("formModal").classList.add("hidden");
+  }
+
+  // --- SUBMIT CREATE / UPDATE DENGAN SWEETALERT ---
+  async function submitForm(e) {
+    e.preventDefault();
+
+    const mode = document.getElementById("formMode").value;
+    const quizId = document.getElementById("quizId").value;
+    const userId = document.getElementById("userId").value;
+
+    const payload = {
+      score: parseInt(document.getElementById("score").value),
+      ipk: parseFloat(document.getElementById("ipk").value),
+      prodi: document.getElementById("prodi").value || null,
+    };
+
+    // Tampilkan Loading SweetAlert
+    Swal.fire({
+      title: "Menyimpan Data...",
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      let response;
+      if (mode === "add") {
+        payload.user_id = parseInt(userId);
+        response = await fetch(`${API_URL}/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-KEY": API_TOKEN },
+          body: JSON.stringify(payload),
+        });
+      } else if (mode === "edit") {
+        response = await fetch(`${API_URL}/${quizId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "X-API-KEY": API_TOKEN },
+          body: JSON.stringify(payload),
+        });
+      }
+
+      if (response.ok) {
+        closeFormModal();
+        Swal.fire({
+          icon: "success",
+          title: "Berhasil!",
+          text: "Data kuis berhasil disimpan.",
+          timer: 1500,
+          showConfirmButton: false,
+        }).then(() => {
+          window.location.reload();
+        });
+      } else {
+        const error = await response.json();
+        Swal.fire({
+          icon: "error",
+          title: "Gagal!",
+          text: error.detail || "Periksa lagi ID Player-nya, bray!",
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Oops...",
+        text: "Terjadi kesalahan jaringan!",
+      });
+    }
+  }
+
+  // --- DELETE LOGIC DENGAN SWEETALERT ---
+  function confirmDelete(id) {
+    Swal.fire({
+      title: "Yakin mau hapus?",
+      html: `Riwayat kuis <strong>#${id}</strong> akan dihapus permanen!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e11d48",
+      cancelButtonColor: "#94a3b8",
+      confirmButtonText: "Ya, Hapus!",
+      cancelButtonText: "Batal",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        executeDelete(id);
+      }
+    });
+  }
+
+  async function executeDelete(id) {
+    Swal.fire({
+      title: "Menghapus...",
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE",
+        headers: { "X-API-KEY": API_TOKEN }
+      });
+
+      if (response.ok) {
+        Swal.fire({
+          icon: "success",
+          title: "Terhapus!",
+          text: "Data berhasil dihapus bray.",
+          timer: 1500,
+          showConfirmButton: false,
+        }).then(() => {
+          window.location.reload();
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Gagal",
+          text: "Gagal menghapus data!",
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Oops...",
+        text: "Terjadi kesalahan jaringan!",
+      });
+    }
+  }
+</script>
+{% endblock %}
